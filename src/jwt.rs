@@ -16,8 +16,8 @@ pub struct Claims {
 pub struct DecodingKey(jsonwebtoken::DecodingKey);
 
 impl DecodingKey {
-    pub fn from_secret(secret: &[u8]) -> Self {
-        DecodingKey(jsonwebtoken::DecodingKey::from_secret(secret))
+    pub fn from_secret(secret: &[u8]) -> Result<Self, Error> {
+        Ok(DecodingKey(jsonwebtoken::DecodingKey::from_secret(secret)?))
     }
 }
 
@@ -35,8 +35,8 @@ pub fn verify(token: &str, key: &DecodingKey) -> Result<Claims, Error> {
 pub struct EncodingKey(jsonwebtoken::EncodingKey);
 
 impl EncodingKey {
-    pub fn from_secret(secret: &[u8]) -> Self {
-        EncodingKey(jsonwebtoken::EncodingKey::from_secret(secret))
+    pub fn from_secret(secret: &[u8]) -> Result<Self, Error> {
+        Ok(EncodingKey(jsonwebtoken::EncodingKey::from_secret(secret)?))
     }
 }
 
@@ -65,7 +65,7 @@ mod test {
 
     #[test]
     fn issue_ok() {
-        let key = EncodingKey::from_secret(KEY);
+        let key = EncodingKey::from_secret(KEY).unwrap();
         let tok = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOjQyLCJpYXQiOjAsImV4cCI6MTY5Mzg3MDQwMH0.qhkix8B5de6C1sJLPjUHwpMjU5xdP2YscqJtGOMb1Nc";
         assert_eq!(issue(&key, 42, 0, 1693870400).unwrap(), tok);
     }
@@ -82,7 +82,7 @@ mod test {
             {"typ": "JWT","alg": "HS256"}
             {"sub": 42, "iat": 0, "exp": 899999999999}
         */
-        let key = DecodingKey::from_secret(KEY);
+        let key = DecodingKey::from_secret(KEY).unwrap();
         let tok = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOjQyLCJpYXQiOjAsImV4cCI6ODk5OTk5OTk5OTk5fQ.TBKloSqXbgTRVlup1kK-SvOIPBPKWQ2Glx9wtxcCAbY";
         assert_eq!(
             verify(tok, &key).unwrap(),
@@ -96,7 +96,7 @@ mod test {
 
     #[test]
     fn verify_malformed() {
-        let key = DecodingKey::from_secret(KEY);
+        let key = DecodingKey::from_secret(KEY).unwrap();
         let tok = "bogus";
         assert!(verify(tok, &key).is_err());
     }
@@ -107,7 +107,7 @@ mod test {
             {"typ": "JWT","alg": "HS256"}
             {"exp": 1693870400}
         */
-        let key = DecodingKey::from_secret(KEY);
+        let key = DecodingKey::from_secret(KEY).unwrap();
         let tok = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJleHAiOjE2OTM4NzA0MDB9.4OsPnUn4ea-v4f85Eb3WtBb7qQWXEWQjjxdn058IQhc";
         assert!(verify(tok, &key).is_err());
     }
@@ -120,7 +120,7 @@ mod test {
             {"typ": "JWT","alg": "HS256"}
             {"exp": 0}
         */
-        let key = DecodingKey::from_secret(KEY);
+        let key = DecodingKey::from_secret(KEY).unwrap();
         let tok = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJleHAiOjB9.RluhbuoRzQ_dryWPSrvOuO7K9TW-dUy4aENfybjoeCI";
         assert!(verify(tok, &key).is_err());
     }

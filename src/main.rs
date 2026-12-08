@@ -158,7 +158,9 @@ enum StartupError {
     #[error("{0}")]
     Database(#[from] sqlx::Error),
     #[error("{0}")]
-    IOError(#[from] io::Error)
+    IOError(#[from] io::Error),
+    #[error("{0}")]
+    Jwt(#[from] jwt::Error)
 }
 
 #[derive(Debug, Deserialize)]
@@ -194,7 +196,7 @@ async fn run() -> Result<(), StartupError> {
         discourse_sso_secret: config.discourse_sso_secret.into_bytes(),
         now: Utc::now,
         auth: DiscourseAuth::new(&config.discourse_url),
-        access_key: EncodingKey::from_secret(config.access_key.as_bytes()),
+        access_key: EncodingKey::from_secret(config.access_key.as_bytes())?,
         access_key_ttl: config.access_key_ttl,
         refresh_ttl: config.refresh_ttl
     };
