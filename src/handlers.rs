@@ -52,7 +52,7 @@ fn start_sso_request(
 ) -> Result<(CookieJar, Redirect), AppError>
 {
     let (nonce, url) = core.build_sso_request(
-        &params.returnto,
+        &params.returnto.as_str(),
         is_login
     );
 
@@ -139,7 +139,7 @@ pub async fn sso_complete_login_get(
         .expires(refresh_exp)
     );
 
-    Ok((jar, Redirect::to(&params.returnto)))
+    Ok((jar, Redirect::to(&params.returnto.as_str())))
 }
 
 pub async fn sso_complete_logout_get(
@@ -160,7 +160,7 @@ pub async fn sso_complete_logout_get(
                 .remove(Cookie::build("token").path("/"))
                 .remove(Cookie::build("refresh").path("/"))
                 .remove(Cookie::build("username").path("/")),
-            Redirect::to(&params.returnto)
+            Redirect::to(&params.returnto.as_str())
         )
     )
 }

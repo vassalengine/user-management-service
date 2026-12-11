@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use url::Url;
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct LoginParams {
@@ -19,19 +20,19 @@ pub struct RefreshResponse {
 
 #[derive(Debug, Deserialize)]
 pub struct SsoLoginParams {
-    pub returnto: String
+    pub returnto: Url
 }
 
 #[derive(Debug, Deserialize)]
 pub struct SsoLoginResponseParams {
     pub sso: String,
     pub sig: String,
-    pub returnto: String
+    pub returnto: Url
 }
 
 #[derive(Debug, Deserialize)]
 pub struct SsoLogoutResponseParams {
-    pub returnto: String
+    pub returnto: Url
 }
 
 // TODO: add default for limit

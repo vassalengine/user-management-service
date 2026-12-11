@@ -38,6 +38,7 @@ tower = { version = "0.5", features = ["limit", "util"] }
 tower-http = { version = "0.7", features = ["cors", "timeout", "trace"] }
 tracing = "0.1"
 urlencoding = "2"
+url = { version = "2.5", features = ["serde"] }
 
 [dev-dependencies]
 wiremock = "0.6"

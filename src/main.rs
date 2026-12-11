@@ -950,7 +950,7 @@ mod test {
             test_state_ok_sso_login(),
             Request::builder()
                 .method(Method::GET)
-                .uri(formatcp!("{API_V1}/sso/login?returnto=here"))
+                .uri(formatcp!("{API_V1}/sso/login?returnto={RETURNTO}"))
                 .body(Body::empty())
                 .unwrap()
         )
@@ -959,7 +959,7 @@ mod test {
         assert_eq!(response.status(), StatusCode::SEE_OTHER);
         assert_eq!(
             response.headers().get(LOCATION),
-            Some(HeaderValue::from_static("here")).as_ref()
+            Some(HeaderValue::from_static(RETURNTO)).as_ref()
         );
         assert_eq!(
             cookies(&response),
@@ -983,12 +983,27 @@ mod test {
     }
 
     #[tokio::test]
+    async fn sso_login_nonascii_returnto() {
+        let response = try_request(
+            test_state_ok_sso_login(),
+            Request::builder()
+                .method(Method::GET)
+                .uri(formatcp!("{API_V1}/sso/login?returnto=Epées"))
+                .body(Body::empty())
+                .unwrap()
+        )
+        .await;
+
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    }
+
+    #[tokio::test]
     async fn sso_logout_ok() {
         let response = try_request(
             test_state_ok_sso_login(),
             Request::builder()
                 .method(Method::GET)
-                .uri(formatcp!("{API_V1}/sso/logout?returnto=here"))
+                .uri(formatcp!("{API_V1}/sso/logout?returnto={RETURNTO}"))
                 .body(Body::empty())
                 .unwrap()
         )
@@ -997,7 +1012,7 @@ mod test {
         assert_eq!(response.status(), StatusCode::SEE_OTHER);
         assert_eq!(
             response.headers().get(LOCATION),
-            Some(HeaderValue::from_static("here")).as_ref()
+            Some(HeaderValue::from_static(RETURNTO)).as_ref()
         );
         assert_eq!(
             cookies(&response),
@@ -1058,13 +1073,15 @@ mod test {
         }
     }
 
+    const RETURNTO: &str = "https://example.com/";
+
     #[tokio::test]
     async fn sso_complete_login_ok() {
         let response = try_request(
             test_state_ok_sso_complete_login(),
             Request::builder()
                 .method(Method::GET)
-                .uri(formatcp!("{API_V1}/sso/completeLogin?sso=&sig=&returnto=here"))
+                .uri(formatcp!("{API_V1}/sso/completeLogin?sso=&sig=&returnto={RETURNTO}"))
                 .header(COOKIE, "nonce=abcde")
                 .body(Body::empty())
                 .unwrap()
@@ -1072,6 +1089,11 @@ mod test {
         .await;
 
         assert_eq!(response.status(), StatusCode::SEE_OTHER);
+
+        assert_eq!(
+            response.headers().get(LOCATION),
+            Some(HeaderValue::from_static(RETURNTO)).as_ref()
+        );
 
         let mut c = cookies(&response).into_iter();
         // cookies iterate in alphabetical order by name
@@ -1117,7 +1139,7 @@ mod test {
             test_state_ok_sso_complete_login(),
             Request::builder()
                 .method(Method::GET)
-                .uri(formatcp!("{API_V1}/sso/completeLogin?sig=&returnto="))
+                .uri(formatcp!("{API_V1}/sso/completeLogin?sig=&returnto={RETURNTO}"))
                 .header(COOKIE, "nonce=abcde")
                 .body(Body::empty())
                 .unwrap()
@@ -1133,7 +1155,7 @@ mod test {
             test_state_ok_sso_complete_login(),
             Request::builder()
                 .method(Method::GET)
-                .uri(formatcp!("{API_V1}/sso/completeLogin?sso=&returnto="))
+                .uri(formatcp!("{API_V1}/sso/completeLogin?sso=&returnto={RETURNTO}"))
                 .header(COOKIE, "nonce=abcde")
                 .body(Body::empty())
                 .unwrap()
@@ -1165,13 +1187,29 @@ mod test {
             test_state_ok_sso_complete_login(),
             Request::builder()
                 .method(Method::GET)
-                .uri(formatcp!("{API_V1}/sso/completeLogin?sso=&sig=&returnto="))
+                .uri(formatcp!("{API_V1}/sso/completeLogin?sso=&sig=&returnto={RETURNTO}"))
                 .body(Body::empty())
                 .unwrap()
         )
         .await;
 
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn sso_complete_login_unicode_returnto() {
+        let response = try_request(
+            test_state_ok_sso_complete_login(),
+            Request::builder()
+                .method(Method::GET)
+                .uri(formatcp!("{API_V1}/sso/completeLogin?sso=&sig=&returnto=Epées"))
+                .header(COOKIE, "nonce=abcde")
+                .body(Body::empty())
+                .unwrap()
+        )
+        .await;
+
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
     }
 
     #[derive(Clone)]
@@ -1193,7 +1231,7 @@ mod test {
             test_state_ok_sso_complete_logout(),
             Request::builder()
                 .method(Method::GET)
-                .uri(formatcp!("{API_V1}/sso/completeLogout?returnto=here"))
+                .uri(formatcp!("{API_V1}/sso/completeLogout?returnto={RETURNTO}"))
                 .header(COOKIE, "nonce=abcde; name=Bob; username=bob")
                 .body(Body::empty())
                 .unwrap()
@@ -1201,6 +1239,11 @@ mod test {
         .await;
 
         assert_eq!(response.status(), StatusCode::SEE_OTHER);
+
+        assert_eq!(
+            response.headers().get(LOCATION),
+            Some(HeaderValue::from_static(RETURNTO)).as_ref()
+        );
 
         let mut c = cookies(&response).into_iter();
         assert_cookie_expired(c.next().unwrap(), "name");
