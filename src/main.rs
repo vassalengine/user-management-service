@@ -244,7 +244,7 @@ mod test {
         body::{self, Body, Bytes},
         http::{
             Method, Request,
-            header::{AUTHORIZATION, CONTENT_TYPE, COOKIE, SET_COOKIE}
+            header::{AUTHORIZATION, CONTENT_TYPE, COOKIE, LOCATION, SET_COOKIE}
         }
     };
     use axum_extra::extract::cookie::{Cookie, SameSite};
@@ -254,6 +254,7 @@ mod test {
         signature::make_signature
     };
     use mime::{APPLICATION_JSON, TEXT_PLAIN};
+    use reqwest::header::HeaderValue;
     use serde::Deserialize;
     use serde_json::{json, Value};
     use std::sync::LazyLock;
@@ -929,10 +930,10 @@ mod test {
     impl Core for OkSsoLogin {
         fn build_sso_request(
             &self,
-            _returnto: &str,
+            returnto: &str,
             _login: bool
         ) -> (String, String) {
-            ("abcde".into(), "https://example.com".into())
+            ("abcde".into(), returnto.into())
         }
     }
 
@@ -956,6 +957,10 @@ mod test {
         .await;
 
         assert_eq!(response.status(), StatusCode::SEE_OTHER);
+        assert_eq!(
+            response.headers().get(LOCATION),
+            Some(HeaderValue::from_static("here")).as_ref()
+        );
         assert_eq!(
             cookies(&response),
             [ Cookie::new("nonce", "abcde") ]
@@ -990,7 +995,10 @@ mod test {
         .await;
 
         assert_eq!(response.status(), StatusCode::SEE_OTHER);
-
+        assert_eq!(
+            response.headers().get(LOCATION),
+            Some(HeaderValue::from_static("here")).as_ref()
+        );
         assert_eq!(
             cookies(&response),
             [ Cookie::new("nonce", "abcde") ]
